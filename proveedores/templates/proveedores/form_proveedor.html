@@ -1,0 +1,139 @@
+<!-- ========================================== -->
+<!-- proveedores/templates/proveedores/form_proveedor.html -->
+<!-- ========================================== -->
+{% extends 'proveedores/base.html' %}
+
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-building"></i> {{ titulo }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    <!-- Información de la Empresa -->
+                    <div class="row">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2 mb-3">
+                                <i class="bi bi-info-circle"></i> Información de la Empresa
+                            </h5>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.nombre_empresa.label }} *</label>
+                            {{ form.nombre_empresa }}
+                            {% if form.nombre_empresa.errors %}
+                            <div class="text-danger">{{ form.nombre_empresa.errors }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.rut_empresa.label }} *</label>
+                            {{ form.rut_empresa }}
+                            {% if form.rut_empresa.errors %}
+                            <div class="text-danger">{{ form.rut_empresa.errors }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.email.label }} *</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                            <div class="text-danger">{{ form.email.errors }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.telefono.label }} *</label>
+                            {{ form.telefono }}
+                            {% if form.telefono.errors %}
+                            <div class="text-danger">{{ form.telefono.errors }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.telefono_alternativo.label }}</label>
+                            {{ form.telefono_alternativo }}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.estado.label }} *</label>
+                            {{ form.estado }}
+                        </div>
+                    </div>
+                    
+                    <!-- Dirección -->
+                    <div class="row">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2 mb-3 mt-3">
+                                <i class="bi bi-geo-alt"></i> Dirección
+                            </h5>
+                        </div>
+                        
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">{{ form.direccion.label }} *</label>
+                            {{ form.direccion }}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.ciudad.label }} *</label>
+                            {{ form.ciudad }}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.region.label }} *</label>
+                            {{ form.region }}
+                        </div>
+                    </div>
+                    
+                    <!-- Información Comercial -->
+                    <div class="row">
+                        <div class="col-12">
+                            <h5 class="border-bottom pb-2 mb-3 mt-3">
+                                <i class="bi bi-cash"></i> Información Comercial
+                            </h5>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ form.condiciones_pago.label }}</label>
+                            {{ form.condiciones_pago }}
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ form.dias_credito.label }}</label>
+                            {{ form.dias_credito }}
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ form.monto_credito.label }}</label>
+                            {{ form.monto_credito }}
+                        </div>
+                        
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">{{ form.observaciones.label }}</label>
+                            {{ form.observaciones }}
+                        </div>
+                    </div>
+                    
+                    <!-- Botones -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <a href="{% url 'lista_proveedores' %}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i> {{ accion }} Proveedor
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
