@@ -1,0 +1,205 @@
+{% extends 'proveedores/base.html' %}
+
+{% block title %}Lista de Órdenes{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-cart"></i> Órdenes de Compra</h1>
+            <a href="{% url 'crear_orden' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Nueva Orden
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <select name="proveedor" class="form-select">
+                            <option value="">Todos los proveedores</option>
+                            {% for proveedor in proveedores_list %}
+                            <option value="{{ proveedor.id }}" {% if request.GET.proveedor == proveedor.id|stringformat:"s" %}selected{% endif %}>
+                                {{ proveedor.nombre_empresa }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="estado" class="form-select">
+                            <option value="">Todos los estados</option>
+                            <option value="PENDIENTE" {% if request.GET.estado == 'PENDIENTE' %}selected{% endif %}>Pendiente</option>
+                            <option value="CONFIRMADA" {% if request.GET.estado == 'CONFIRMADA' %}selected{% endif %}>Confirmada</option>
+                            <option value="ENVIADA" {% if request.GET.estado == 'ENVIADA' %}selected{% endif %}>Enviada</option>
+                            <option value="RECIBIDA" {% if request.GET.estado == 'RECIBIDA' %}selected{% endif %}>Recibida</option>
+                            <option value="CANCELADA" {% if request.GET.estado == 'CANCELADA' %}selected{% endif %}>Cancelada</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="date" name="fecha_desde" class="form-control" value="{{ request.GET.fecha_desde }}">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="date" name="fecha_hasta" class="form-control" value="{{ request.GET.fecha_hasta }}">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Filtrar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lista de Órdenes -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Nº Orden</th>
+                                <th>Fecha</th>
+                                <th>Proveedor</th>
+                                <th>Total</th>
+                                <th>Estado</th>
+                                <th>Entrega Estimada</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for orden in ordenes %}
+                            <tr>
+                                <td><strong>#{{ orden.numero_orden }}</strong></td>
+                                <td>{{ orden.fecha_orden|date:"d/m/Y" }}</td>
+                                <td>
+                                    <a href="{% url 'detalle_proveedor' orden.proveedor.pk %}">
+                                        {{ orden.proveedor.nombre_empresa }}
+                                    </a>
+                                </td>
+                                <td><strong>${{ orden.total|floatformat:2 }}</strong></td>
+                                <td>
+                                    {% if orden.estado == 'PENDIENTE' %}
+                                    <span class="badge bg-warning text-dark">{{ orden.get_estado_display }}</span>
+                                    {% elif orden.estado == 'CONFIRMADA' %}
+                                    <span class="badge bg-info">{{ orden.get_estado_display }}</span>
+                                    {% elif orden.estado == 'ENVIADA' %}
+                                    <span class="badge bg-primary">{{ orden.get_estado_display }}</span>
+                                    {% elif orden.estado == 'RECIBIDA' %}
+                                    <span class="badge bg-success">{{ orden.get_estado_display }}</span>
+                                    {% elif orden.estado == 'CANCELADA' %}
+                                    <span class="badge bg-danger">{{ orden.get_estado_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if orden.fecha_entrega_estimada %}
+                                    {{ orden.fecha_entrega_estimada|date:"d/m/Y" }}
+                                    {% else %}
+                                    <span class="text-muted">Sin fecha</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'detalle_orden' orden.pk %}" class="btn btn-sm btn-info" title="Ver detalles">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if orden.estado == 'PENDIENTE' %}
+                                    <a href="{% url 'editar_orden' orden.pk %}" class="btn btn-sm btn-warning" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    {% endif %}
+                                    <a href="{% url 'eliminar_orden' orden.pk %}" class="btn btn-sm btn-danger" title="Eliminar" onclick="return confirm('¿Está seguro de eliminar esta orden?')">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">No hay órdenes registradas</p>
+                                    <a href="{% url 'crear_orden' %}" class="btn btn-primary">
+                                        <i class="bi bi-plus-circle"></i> Crear primera orden
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginación -->
+                {% if ordenes.has_other_pages %}
+                <nav aria-label="Paginación" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if ordenes.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ ordenes.previous_page_number }}">Anterior</a>
+                        </li>
+                        {% endif %}
+
+                        {% for num in ordenes.paginator.page_range %}
+                        <li class="page-item {% if ordenes.number == num %}active{% endif %}">
+                            <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                        </li>
+                        {% endfor %}
+
+                        {% if ordenes.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ ordenes.next_page_number }}">Siguiente</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resumen de estados -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Resumen por Estado</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-2">
+                        <h3 class="text-warning">{{ count_pendiente|default:0 }}</h3>
+                        <p>Pendientes</p>
+                    </div>
+                    <div class="col-md-2">
+                        <h3 class="text-info">{{ count_confirmada|default:0 }}</h3>
+                        <p>Confirmadas</p>
+                    </div>
+                    <div class="col-md-2">
+                        <h3 class="text-primary">{{ count_enviada|default:0 }}</h3>
+                        <p>Enviadas</p>
+                    </div>
+                    <div class="col-md-2">
+                        <h3 class="text-success">{{ count_recibida|default:0 }}</h3>
+                        <p>Recibidas</p>
+                    </div>
+                    <div class="col-md-2">
+                        <h3 class="text-danger">{{ count_cancelada|default:0 }}</h3>
+                        <p>Canceladas</p>
+                    </div>
+                    <div class="col-md-2">
+                        <h3 class="text-dark">{{ ordenes.paginator.count|default:0 }}</h3>
+                        <p>Total</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
