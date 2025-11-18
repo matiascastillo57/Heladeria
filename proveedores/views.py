@@ -123,19 +123,25 @@ def editar_proveedor(request, pk):
 def detalle_proveedor(request, pk):
     """Detalle de proveedor con evaluaciones y contactos"""
     proveedor = get_object_or_404(Proveedor, pk=pk, deleted_at__isnull=True)
-    contactos = proveedor.contactos.filter(deleted_at__isnull=True)
-    evaluaciones = proveedor.evaluaciones.filter(deleted_at__isnull=True).order_by('-fecha_evaluacion')
-    ordenes = proveedor.ordenes.filter(deleted_at__isnull=True).order_by('-fecha_orden')[:10]
     
-    # Promedio de evaluaciones
-    promedio = evaluaciones.aggregate(Avg('puntaje_total'))['puntaje_total__avg']
+    # Obtener evaluaciones del proveedor
+    evaluaciones = proveedor.evaluaciones.filter(deleted_at__isnull=True).order_by('-fecha_evaluacion')[:5]
+    
+    # Calcular promedio de evaluaciones
+    promedio_evaluaciones = proveedor.evaluaciones.filter(deleted_at__isnull=True).aggregate(
+        Avg('puntaje_total')
+    )['puntaje_total__avg']
+    
+    # Obtener órdenes del proveedor
+    ordenes = proveedor.ordenes.filter(deleted_at__isnull=True).order_by('-fecha_orden')[:5]
     
     context = {
         'proveedor': proveedor,
-        'contactos': contactos,
         'evaluaciones': evaluaciones,
+        'promedio_evaluaciones': promedio_evaluaciones,
+        'total_evaluaciones': proveedor.evaluaciones.filter(deleted_at__isnull=True).count(),
         'ordenes': ordenes,
-        'promedio': promedio,
+        'total_ordenes': proveedor.ordenes.filter(deleted_at__isnull=True).count(),
     }
     return render(request, 'proveedores/detalle_proveedor.html', context)
 
@@ -243,11 +249,11 @@ def lista_evaluaciones(request):
     if proveedor_id:
         evaluaciones = evaluaciones.filter(proveedor_id=proveedor_id)
     
-    proveedores = Proveedor.objects.filter(deleted_at__isnull=True).order_by('nombre_empresa')
+    proveedores_list = Proveedor.objects.filter(deleted_at__isnull=True).order_by('nombre_empresa')
     
     context = {
         'evaluaciones': evaluaciones,
-        'proveedores': proveedores,
+        'proveedores_list': proveedores_list,
         'proveedor_id': proveedor_id,
     }
     return render(request, 'proveedores/lista_evaluaciones.html', context)

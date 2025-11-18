@@ -1,0 +1,219 @@
+{% extends 'proveedores/base.html' %}
+
+{% block title %}{{ proveedor.nombre_empresa }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'lista_proveedores' %}">Proveedores</a></li>
+                <li class="breadcrumb-item active">{{ proveedor.nombre_empresa }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<!-- Información del Proveedor -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3><i class="bi bi-building"></i> {{ proveedor.nombre_empresa }}</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong><i class="bi bi-person"></i> Contacto:</strong> {{ proveedor.nombre_contacto }}</p>
+                        <p><strong><i class="bi bi-envelope"></i> Email:</strong> {{ proveedor.email }}</p>
+                        <p><strong><i class="bi bi-telephone"></i> Teléfono:</strong> {{ proveedor.telefono }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong><i class="bi bi-geo-alt"></i> Dirección:</strong> {{ proveedor.direccion }}</p>
+                        <p><strong><i class="bi bi-tag"></i> Rubro:</strong> {{ proveedor.rubro }}</p>
+                        <p><strong><i class="bi bi-card-text"></i> RUT:</strong> {{ proveedor.rut }}</p>
+                    </div>
+                </div>
+                {% if proveedor.notas %}
+                <hr>
+                <p><strong><i class="bi bi-journal-text"></i> Notas:</strong></p>
+                <p class="text-muted">{{ proveedor.notas }}</p>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'editar_proveedor' proveedor.pk %}" class="btn btn-warning">
+                    <i class="bi bi-pencil"></i> Editar
+                </a>
+                <a href="{% url 'eliminar_proveedor' proveedor.pk %}" class="btn btn-danger" onclick="return confirm('¿Está seguro de eliminar este proveedor?')">
+                    <i class="bi bi-trash"></i> Eliminar
+                </a>
+                <a href="{% url 'crear_evaluacion' proveedor_pk=proveedor.pk %}" class="btn btn-success">
+                    <i class="bi bi-star"></i> Evaluar Proveedor
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-body text-center">
+                <h5>Promedio General</h5>
+                {% if promedio_evaluaciones %}
+                <h2 class="display-4">
+                    {% if promedio_evaluaciones >= 4.0 %}
+                    <span class="text-success">{{ promedio_evaluaciones|floatformat:2 }}</span>
+                    {% elif promedio_evaluaciones >= 3.0 %}
+                    <span class="text-warning">{{ promedio_evaluaciones|floatformat:2 }}</span>
+                    {% else %}
+                    <span class="text-danger">{{ promedio_evaluaciones|floatformat:2 }}</span>
+                    {% endif %}
+                </h2>
+                <div class="text-muted">
+                    <i class="bi bi-star-fill text-warning"></i>
+                    <i class="bi bi-star-fill text-warning"></i>
+                    <i class="bi bi-star-fill text-warning"></i>
+                    <i class="bi bi-star-fill text-warning"></i>
+                    <i class="bi bi-star-fill text-warning"></i>
+                </div>
+                {% else %}
+                <p class="text-muted">Sin evaluaciones</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <h6>Total Evaluaciones</h6>
+                <h3>{{ total_evaluaciones }}</h3>
+                <hr>
+                <h6>Total Órdenes</h6>
+                <h3>{{ total_ordenes }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Evaluaciones Recientes -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="bi bi-star"></i> Evaluaciones Recientes</h4>
+            </div>
+            <div class="card-body">
+                {% if evaluaciones %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Calidad</th>
+                                <th>Tiempo</th>
+                                <th>Precio</th>
+                                <th>Servicio</th>
+                                <th>Total</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for evaluacion in evaluaciones %}
+                            <tr>
+                                <td>{{ evaluacion.fecha_evaluacion|date:"d/m/Y" }}</td>
+                                <td><span class="badge bg-info">{{ evaluacion.calidad_producto }}</span></td>
+                                <td><span class="badge bg-info">{{ evaluacion.tiempo_entrega }}</span></td>
+                                <td><span class="badge bg-info">{{ evaluacion.precio }}</span></td>
+                                <td><span class="badge bg-info">{{ evaluacion.servicio_cliente }}</span></td>
+                                <td>
+                                    {% if evaluacion.puntaje_total >= 4.0 %}
+                                    <span class="badge bg-success">{{ evaluacion.puntaje_total|floatformat:2 }}</span>
+                                    {% elif evaluacion.puntaje_total >= 3.0 %}
+                                    <span class="badge bg-warning">{{ evaluacion.puntaje_total|floatformat:2 }}</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">{{ evaluacion.puntaje_total|floatformat:2 }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'detalle_evaluacion' evaluacion.pk %}" class="btn btn-sm btn-info">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'lista_evaluaciones' %}?proveedor={{ proveedor.pk }}" class="btn btn-primary">
+                    Ver todas las evaluaciones
+                </a>
+                {% else %}
+                <p class="text-muted text-center py-3">No hay evaluaciones para este proveedor</p>
+                <div class="text-center">
+                    <a href="{% url 'crear_evaluacion' proveedor_pk=proveedor.pk %}" class="btn btn-success">
+                        <i class="bi bi-star"></i> Crear primera evaluación
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Órdenes de Compra Recientes -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="bi bi-cart"></i> Órdenes de Compra Recientes</h4>
+            </div>
+            <div class="card-body">
+                {% if ordenes %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>N° Orden</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th>Total</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for orden in ordenes %}
+                            <tr>
+                                <td><strong>{{ orden.numero_orden }}</strong></td>
+                                <td>{{ orden.fecha_orden|date:"d/m/Y" }}</td>
+                                <td>
+                                    {% if orden.estado == 'pendiente' %}
+                                    <span class="badge bg-warning">Pendiente</span>
+                                    {% elif orden.estado == 'aprobada' %}
+                                    <span class="badge bg-info">Aprobada</span>
+                                    {% elif orden.estado == 'recibida' %}
+                                    <span class="badge bg-success">Recibida</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Cancelada</span>
+                                    {% endif %}
+                                </td>
+                                <td><strong>${{ orden.total|floatformat:0 }}</strong></td>
+                                <td>
+                                    <a href="{% url 'detalle_orden' orden.pk %}" class="btn btn-sm btn-info">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'lista_ordenes' %}?proveedor={{ proveedor.pk }}" class="btn btn-primary">
+                    Ver todas las órdenes
+                </a>
+                {% else %}
+                <p class="text-muted text-center py-3">No hay órdenes de compra para este proveedor</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

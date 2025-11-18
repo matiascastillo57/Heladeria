@@ -1,0 +1,206 @@
+{% extends 'proveedores/base.html' %}
+{% load static %}
+
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'detalle_proveedor' proveedor.pk %}">{{ proveedor.nombre_empresa }}</a></li>
+                <li class="breadcrumb-item active">Evaluar</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 offset-lg-2">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h3><i class="bi bi-star-fill"></i> {{ titulo }}</h3>
+            </div>
+            <div class="card-body">
+                <!-- Información del Proveedor -->
+                <div class="alert alert-info mb-4">
+                    <h5><i class="bi bi-building"></i> {{ proveedor.nombre_empresa }}</h5>
+                    <p class="mb-0"><strong>RUT:</strong> {{ proveedor.rut_empresa }}</p>
+                    <p class="mb-0"><strong>Contacto:</strong> {{ proveedor.email }}</p>
+                </div>
+
+                <form method="post" id="evaluacionForm">
+                    {% csrf_token %}
+                    
+                    <!-- Calidad del Producto -->
+                    <div class="mb-4">
+                        <label for="{{ form.calidad_producto.id_for_label }}" class="form-label">
+                            <i class="bi bi-box-seam"></i> Calidad del Producto
+                            <span class="text-danger">*</span>
+                        </label>
+                        <select name="{{ form.calidad_producto.name }}" 
+                                id="{{ form.calidad_producto.id_for_label }}" 
+                                class="form-select {% if form.calidad_producto.errors %}is-invalid{% endif %}"
+                                required>
+                            <option value="">Seleccione...</option>
+                            <option value="1">1 - Muy Malo</option>
+                            <option value="2">2 - Malo</option>
+                            <option value="3">3 - Regular</option>
+                            <option value="4">4 - Bueno</option>
+                            <option value="5">5 - Excelente</option>
+                        </select>
+                        {% if form.calidad_producto.errors %}
+                        <div class="invalid-feedback">{{ form.calidad_producto.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text">Evalúe la calidad general de los productos entregados</div>
+                    </div>
+
+                    <!-- Tiempo de Entrega -->
+                    <div class="mb-4">
+                        <label for="{{ form.tiempo_entrega.id_for_label }}" class="form-label">
+                            <i class="bi bi-clock"></i> Tiempo de Entrega
+                            <span class="text-danger">*</span>
+                        </label>
+                        <select name="{{ form.tiempo_entrega.name }}" 
+                                id="{{ form.tiempo_entrega.id_for_label }}" 
+                                class="form-select {% if form.tiempo_entrega.errors %}is-invalid{% endif %}"
+                                required>
+                            <option value="">Seleccione...</option>
+                            <option value="1">1 - Muy Malo (Retrasos graves)</option>
+                            <option value="2">2 - Malo (Retrasos frecuentes)</option>
+                            <option value="3">3 - Regular (A tiempo ocasionalmente)</option>
+                            <option value="4">4 - Bueno (Generalmente a tiempo)</option>
+                            <option value="5">5 - Excelente (Siempre puntual)</option>
+                        </select>
+                        {% if form.tiempo_entrega.errors %}
+                        <div class="invalid-feedback">{{ form.tiempo_entrega.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text">Evalúe la puntualidad en las entregas</div>
+                    </div>
+
+                    <!-- Precio -->
+                    <div class="mb-4">
+                        <label for="{{ form.precio.id_for_label }}" class="form-label">
+                            <i class="bi bi-currency-dollar"></i> Precio
+                            <span class="text-danger">*</span>
+                        </label>
+                        <select name="{{ form.precio.name }}" 
+                                id="{{ form.precio.id_for_label }}" 
+                                class="form-select {% if form.precio.errors %}is-invalid{% endif %}"
+                                required>
+                            <option value="">Seleccione...</option>
+                            <option value="1">1 - Muy Caro</option>
+                            <option value="2">2 - Caro</option>
+                            <option value="3">3 - Justo</option>
+                            <option value="4">4 - Económico</option>
+                            <option value="5">5 - Muy Económico</option>
+                        </select>
+                        {% if form.precio.errors %}
+                        <div class="invalid-feedback">{{ form.precio.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text">Evalúe la relación calidad-precio</div>
+                    </div>
+
+                    <!-- Servicio al Cliente -->
+                    <div class="mb-4">
+                        <label for="{{ form.servicio_cliente.id_for_label }}" class="form-label">
+                            <i class="bi bi-people"></i> Servicio al Cliente
+                            <span class="text-danger">*</span>
+                        </label>
+                        <select name="{{ form.servicio_cliente.name }}" 
+                                id="{{ form.servicio_cliente.id_for_label }}" 
+                                class="form-select {% if form.servicio_cliente.errors %}is-invalid{% endif %}"
+                                required>
+                            <option value="">Seleccione...</option>
+                            <option value="1">1 - Muy Malo</option>
+                            <option value="2">2 - Malo</option>
+                            <option value="3">3 - Regular</option>
+                            <option value="4">4 - Bueno</option>
+                            <option value="5">5 - Excelente</option>
+                        </select>
+                        {% if form.servicio_cliente.errors %}
+                        <div class="invalid-feedback">{{ form.servicio_cliente.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text">Evalúe la atención y comunicación del proveedor</div>
+                    </div>
+
+                    <!-- Comentarios -->
+                    <div class="mb-4">
+                        <label for="{{ form.comentarios.id_for_label }}" class="form-label">
+                            <i class="bi bi-chat-left-text"></i> Comentarios
+                        </label>
+                        <textarea name="{{ form.comentarios.name }}" 
+                                  id="{{ form.comentarios.id_for_label }}" 
+                                  class="form-control {% if form.comentarios.errors %}is-invalid{% endif %}"
+                                  rows="4"
+                                  placeholder="Agregue observaciones adicionales sobre el proveedor...">{{ form.comentarios.value|default:'' }}</textarea>
+                        {% if form.comentarios.errors %}
+                        <div class="invalid-feedback">{{ form.comentarios.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text">Opcional: Agregue detalles sobre su experiencia con este proveedor</div>
+                    </div>
+
+                    <!-- Preview del Puntaje -->
+                    <div class="alert alert-light border" id="previewPuntaje" style="display: none;">
+                        <h5 class="mb-2"><i class="bi bi-calculator"></i> Puntaje Estimado</h5>
+                        <h2 class="mb-0" id="puntajeTotal">0.00</h2>
+                        <small class="text-muted">Este puntaje se calculará automáticamente</small>
+                    </div>
+
+                    <!-- Botones -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'detalle_proveedor' proveedor.pk %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> Guardar Evaluación
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Calcular puntaje en tiempo real
+document.addEventListener('DOMContentLoaded', function() {
+    const campos = [
+        document.getElementById('{{ form.calidad_producto.id_for_label }}'),
+        document.getElementById('{{ form.tiempo_entrega.id_for_label }}'),
+        document.getElementById('{{ form.precio.id_for_label }}'),
+        document.getElementById('{{ form.servicio_cliente.id_for_label }}')
+    ];
+    
+    const previewDiv = document.getElementById('previewPuntaje');
+    const puntajeTotalElement = document.getElementById('puntajeTotal');
+    
+    function calcularPuntaje() {
+        let suma = 0;
+        let count = 0;
+        
+        campos.forEach(campo => {
+            const valor = parseFloat(campo.value);
+            if (!isNaN(valor) && valor > 0) {
+                suma += valor;
+                count++;
+            }
+        });
+        
+        if (count === 4) {
+            const promedio = suma / count;
+            puntajeTotalElement.textContent = promedio.toFixed(2);
+            puntajeTotalElement.className = promedio >= 4.0 ? 'text-success' : (promedio >= 3.0 ? 'text-warning' : 'text-danger');
+            previewDiv.style.display = 'block';
+        } else {
+            previewDiv.style.display = 'none';
+        }
+    }
+    
+    campos.forEach(campo => {
+        campo.addEventListener('change', calcularPuntaje);
+    });
+});
+</script>
+{% endblock %}
