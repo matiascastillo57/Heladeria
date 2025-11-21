@@ -4,6 +4,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q, Avg
+from django.utils import timezone
 from .models import (
     Proveedor, ContactoProveedor, EvaluacionProveedor, 
     OrdenCompra, CalidadProducto, CategoriaInsumo
@@ -13,7 +14,8 @@ from .forms import (
     OrdenCompraForm
 )
 
-# Vista principal - Dashboard
+# ==================== DASHBOARD ====================
+
 @login_required
 def dashboard(request):
     """Dashboard principal con estadísticas"""
@@ -69,6 +71,9 @@ def lista_proveedores(request):
     if region:
         proveedores = proveedores.filter(region=region)
     
+    # Ordenar
+    proveedores = proveedores.order_by('nombre_empresa')
+    
     context = {
         'proveedores': proveedores,
         'search': search,
@@ -84,9 +89,24 @@ def crear_proveedor(request):
     if request.method == 'POST':
         form = ProveedorForm(request.POST)
         if form.is_valid():
-            proveedor = form.save()
-            messages.success(request, f'Proveedor {proveedor.nombre_empresa} creado exitosamente.')
-            return redirect('detalle_proveedor', pk=proveedor.pk)
+            try:
+                proveedor = form.save()
+                messages.success(
+                    request, 
+                    f'✓ Proveedor "{proveedor.nombre_empresa}" creado exitosamente.'
+                )
+                return redirect('detalle_proveedor', pk=proveedor.pk)
+            except Exception as e:
+                messages.error(request, f'Error al guardar el proveedor: {str(e)}')
+        else:
+            # Mostrar errores específicos
+            for field, errors in form.errors.items():
+                for error in errors:
+                    if field == '__all__':
+                        messages.error(request, f'{error}')
+                    else:
+                        field_name = form.fields[field].label or field
+                        messages.error(request, f'{field_name}: {error}')
     else:
         form = ProveedorForm()
     
@@ -105,9 +125,23 @@ def editar_proveedor(request, pk):
     if request.method == 'POST':
         form = ProveedorForm(request.POST, instance=proveedor)
         if form.is_valid():
-            form.save()
-            messages.success(request, f'Proveedor {proveedor.nombre_empresa} actualizado exitosamente.')
-            return redirect('detalle_proveedor', pk=proveedor.pk)
+            try:
+                form.save()
+                messages.success(
+                    request, 
+                    f'✓ Proveedor "{proveedor.nombre_empresa}" actualizado exitosamente.'
+                )
+                return redirect('detalle_proveedor', pk=proveedor.pk)
+            except Exception as e:
+                messages.error(request, f'Error al actualizar: {str(e)}')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    if field == '__all__':
+                        messages.error(request, f'{error}')
+                    else:
+                        field_name = form.fields[field].label or field
+                        messages.error(request, f'{field_name}: {error}')
     else:
         form = ProveedorForm(instance=proveedor)
     
@@ -124,19 +158,23 @@ def detalle_proveedor(request, pk):
     """Detalle de proveedor con evaluaciones y contactos"""
     proveedor = get_object_or_404(Proveedor, pk=pk, deleted_at__isnull=True)
     
+    # Obtener contactos
+    contactos = proveedor.contactos.filter(deleted_at__isnull=True)
+    
     # Obtener evaluaciones del proveedor
-    evaluaciones = proveedor.evaluaciones.filter(deleted_at__isnull=True).order_by('-fecha_evaluacion')[:5]
+    evaluaciones = proveedor.evaluaciones.filter(deleted_at__isnull=True).order_by('-fecha_evaluacion')[:10]
     
     # Calcular promedio de evaluaciones
-    promedio_evaluaciones = proveedor.evaluaciones.filter(deleted_at__isnull=True).aggregate(
-        Avg('puntaje_total')
-    )['puntaje_total__avg']
+    promedio_evaluaciones = proveedor.evaluaciones.filter(
+        deleted_at__isnull=True
+    ).aggregate(Avg('puntaje_total'))['puntaje_total__avg']
     
     # Obtener órdenes del proveedor
-    ordenes = proveedor.ordenes.filter(deleted_at__isnull=True).order_by('-fecha_orden')[:5]
+    ordenes = proveedor.ordenes.filter(deleted_at__isnull=True).order_by('-fecha_orden')[:10]
     
     context = {
         'proveedor': proveedor,
+        'contactos': contactos,
         'evaluaciones': evaluaciones,
         'promedio_evaluaciones': promedio_evaluaciones,
         'total_evaluaciones': proveedor.evaluaciones.filter(deleted_at__isnull=True).count(),
@@ -152,13 +190,19 @@ def eliminar_proveedor(request, pk):
     proveedor = get_object_or_404(Proveedor, pk=pk, deleted_at__isnull=True)
     
     if request.method == 'POST':
-        proveedor.soft_delete()
-        messages.success(request, f'Proveedor {proveedor.nombre_empresa} eliminado exitosamente.')
-        return redirect('lista_proveedores')
+        try:
+            nombre = proveedor.nombre_empresa
+            proveedor.soft_delete()
+            messages.success(request, f'✓ Proveedor "{nombre}" eliminado exitosamente.')
+            return redirect('lista_proveedores')
+        except Exception as e:
+            messages.error(request, f'Error al eliminar: {str(e)}')
+            return redirect('detalle_proveedor', pk=pk)
     
     return render(request, 'proveedores/confirmar_eliminar.html', {
         'objeto': proveedor,
-        'tipo': 'proveedor'
+        'tipo': 'proveedor',
+        'nombre': proveedor.nombre_empresa
     })
 
 
@@ -172,11 +216,21 @@ def crear_contacto(request, proveedor_pk):
     if request.method == 'POST':
         form = ContactoProveedorForm(request.POST)
         if form.is_valid():
-            contacto = form.save(commit=False)
-            contacto.proveedor = proveedor
-            contacto.save()
-            messages.success(request, f'Contacto {contacto.nombre} {contacto.apellido} agregado exitosamente.')
-            return redirect('detalle_proveedor', pk=proveedor.pk)
+            try:
+                contacto = form.save(commit=False)
+                contacto.proveedor = proveedor
+                contacto.save()
+                messages.success(
+                    request, 
+                    f'✓ Contacto "{contacto.nombre} {contacto.apellido}" agregado exitosamente.'
+                )
+                return redirect('detalle_proveedor', pk=proveedor.pk)
+            except Exception as e:
+                messages.error(request, f'Error al guardar: {str(e)}')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f'{error}')
     else:
         form = ContactoProveedorForm()
     
@@ -196,9 +250,16 @@ def editar_contacto(request, pk):
     if request.method == 'POST':
         form = ContactoProveedorForm(request.POST, instance=contacto)
         if form.is_valid():
-            form.save()
-            messages.success(request, f'Contacto actualizado exitosamente.')
-            return redirect('detalle_proveedor', pk=contacto.proveedor.pk)
+            try:
+                form.save()
+                messages.success(request, f'✓ Contacto actualizado exitosamente.')
+                return redirect('detalle_proveedor', pk=contacto.proveedor.pk)
+            except Exception as e:
+                messages.error(request, f'Error al actualizar: {str(e)}')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f'{error}')
     else:
         form = ContactoProveedorForm(instance=contacto)
     
@@ -221,12 +282,26 @@ def crear_evaluacion(request, proveedor_pk):
     if request.method == 'POST':
         form = EvaluacionProveedorForm(request.POST)
         if form.is_valid():
-            evaluacion = form.save(commit=False)
-            evaluacion.proveedor = proveedor
-            evaluacion.evaluador = request.user.username
-            evaluacion.save()
-            messages.success(request, f'Evaluación registrada exitosamente. Puntaje: {evaluacion.puntaje_total}')
-            return redirect('detalle_proveedor', pk=proveedor.pk)
+            try:
+                evaluacion = form.save(commit=False)
+                evaluacion.proveedor = proveedor
+                evaluacion.evaluador = request.user.username
+                evaluacion.save()
+                messages.success(
+                    request, 
+                    f'✓ Evaluación registrada exitosamente. Puntaje: {evaluacion.puntaje_total}/5.0'
+                )
+                return redirect('detalle_proveedor', pk=proveedor.pk)
+            except Exception as e:
+                messages.error(request, f'Error al guardar evaluación: {str(e)}')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    if field == '__all__':
+                        messages.error(request, f'{error}')
+                    else:
+                        field_name = form.fields[field].label or field
+                        messages.error(request, f'{field_name}: {error}')
     else:
         form = EvaluacionProveedorForm()
     
@@ -249,12 +324,20 @@ def lista_evaluaciones(request):
     if proveedor_id:
         evaluaciones = evaluaciones.filter(proveedor_id=proveedor_id)
     
-    proveedores_list = Proveedor.objects.filter(deleted_at__isnull=True).order_by('nombre_empresa')
+    # Filtro por puntaje
+    puntaje_min = request.GET.get('puntaje_min', '')
+    if puntaje_min:
+        evaluaciones = evaluaciones.filter(puntaje_total__gte=puntaje_min)
+    
+    proveedores_list = Proveedor.objects.filter(
+        deleted_at__isnull=True
+    ).order_by('nombre_empresa')
     
     context = {
         'evaluaciones': evaluaciones,
         'proveedores_list': proveedores_list,
         'proveedor_id': proveedor_id,
+        'puntaje_min': puntaje_min,
     }
     return render(request, 'proveedores/lista_evaluaciones.html', context)
 
@@ -298,11 +381,25 @@ def crear_orden(request):
     if request.method == 'POST':
         form = OrdenCompraForm(request.POST)
         if form.is_valid():
-            orden = form.save(commit=False)
-            orden.aprobador = request.user.username
-            orden.save()
-            messages.success(request, f'Orden de compra {orden.numero_orden} creada exitosamente.')
-            return redirect('detalle_orden', pk=orden.pk)
+            try:
+                orden = form.save(commit=False)
+                orden.aprobador = request.user.username
+                orden.save()
+                messages.success(
+                    request, 
+                    f'✓ Orden de compra "{orden.numero_orden}" creada exitosamente.'
+                )
+                return redirect('detalle_orden', pk=orden.pk)
+            except Exception as e:
+                messages.error(request, f'Error al guardar orden: {str(e)}')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    if field == '__all__':
+                        messages.error(request, f'{error}')
+                    else:
+                        field_name = form.fields[field].label or field
+                        messages.error(request, f'{field_name}: {error}')
     else:
         form = OrdenCompraForm()
     
@@ -318,8 +415,16 @@ def detalle_orden(request, pk):
     """Detalle de orden de compra"""
     orden = get_object_or_404(OrdenCompra, pk=pk, deleted_at__isnull=True)
     
+    # Verificar permisos
+    puede_modificar = (
+        request.user.is_superuser or 
+        request.user.groups.filter(name='Administradores').exists() or
+        orden.aprobador == request.user.username
+    )
+    
     context = {
         'orden': orden,
+        'puede_modificar': puede_modificar,
     }
     return render(request, 'proveedores/detalle_orden.html', context)
 
@@ -330,13 +435,20 @@ def cambiar_estado_orden(request, pk, nuevo_estado):
     orden = get_object_or_404(OrdenCompra, pk=pk, deleted_at__isnull=True)
     
     estados_validos = ['PENDIENTE', 'APROBADA', 'RECHAZADA', 'COMPLETADA']
+    
     if nuevo_estado in estados_validos:
-        orden.estado = nuevo_estado
-        if nuevo_estado in ['APROBADA', 'RECHAZADA']:
-            orden.aprobador = request.user.username
-        orden.save()
-        messages.success(request, f'Orden {orden.numero_orden} cambiada a estado: {orden.get_estado_display()}')
+        try:
+            orden.estado = nuevo_estado
+            if nuevo_estado in ['APROBADA', 'RECHAZADA']:
+                orden.aprobador = request.user.username
+            orden.save()
+            messages.success(
+                request, 
+                f'✓ Orden "{orden.numero_orden}" cambiada a estado: {orden.get_estado_display()}'
+            )
+        except Exception as e:
+            messages.error(request, f'Error al cambiar estado: {str(e)}')
     else:
-        messages.error(request, 'Estado no válido.')
+        messages.error(request, f'Estado "{nuevo_estado}" no válido.')
     
     return redirect('detalle_orden', pk=orden.pk)

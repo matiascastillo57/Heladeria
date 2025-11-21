@@ -1,0 +1,168 @@
+{% extends 'proveedores/base.html' %}
+
+{% block title %}Orden #{{ orden.numero_orden }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'lista_ordenes' %}">Órdenes</a></li>
+                <li class="breadcrumb-item active">{{ orden.numero_orden }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-receipt"></i> Orden #{{ orden.numero_orden }}</h1>
+            <div>
+                {% if orden.estado == 'PENDIENTE' %}
+                <a href="{% url 'cambiar_estado_orden' orden.pk 'APROBADA' %}" class="btn btn-success">
+                    <i class="bi bi-check-circle"></i> Aprobar
+                </a>
+                <a href="{% url 'cambiar_estado_orden' orden.pk 'RECHAZADA' %}" class="btn btn-danger">
+                    <i class="bi bi-x-circle"></i> Rechazar
+                </a>
+                {% elif orden.estado == 'APROBADA' %}
+                <a href="{% url 'cambiar_estado_orden' orden.pk 'COMPLETADA' %}" class="btn btn-success">
+                    <i class="bi bi-check-all"></i> Marcar Completada
+                </a>
+                {% endif %}
+                <a href="{% url 'lista_ordenes' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Volver
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Información de la Orden -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Información General</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th width="40%">Número de Orden:</th>
+                        <td><strong>{{ orden.numero_orden }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Fecha de Orden:</th>
+                        <td>{{ orden.fecha_orden|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Fecha Entrega Esperada:</th>
+                        <td>
+                            {% if orden.fecha_entrega_esperada %}
+                            {{ orden.fecha_entrega_esperada|date:"d/m/Y" }}
+                            {% else %}
+                            <span class="text-muted">No especificada</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Estado:</th>
+                        <td>
+                            {% if orden.estado == 'PENDIENTE' %}
+                            <span class="badge bg-warning text-dark">{{ orden.get_estado_display }}</span>
+                            {% elif orden.estado == 'APROBADA' %}
+                            <span class="badge bg-info">{{ orden.get_estado_display }}</span>
+                            {% elif orden.estado == 'RECHAZADA' %}
+                            <span class="badge bg-danger">{{ orden.get_estado_display }}</span>
+                            {% elif orden.estado == 'COMPLETADA' %}
+                            <span class="badge bg-success">{{ orden.get_estado_display }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Aprobador:</th>
+                        <td>{{ orden.aprobador|default:"Sin aprobar" }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-building"></i> Proveedor</h5>
+            </div>
+            <div class="card-body">
+                <h5>
+                    <a href="{% url 'detalle_proveedor' orden.proveedor.pk %}">
+                        {{ orden.proveedor.nombre_empresa }}
+                    </a>
+                </h5>
+                <p class="mb-1"><strong>RUT:</strong> {{ orden.proveedor.rut_empresa }}</p>
+                <p class="mb-1"><strong>Email:</strong> {{ orden.proveedor.email }}</p>
+                <p class="mb-1"><strong>Teléfono:</strong> {{ orden.proveedor.telefono }}</p>
+                <p class="mb-0"><strong>Dirección:</strong> {{ orden.proveedor.direccion }}, {{ orden.proveedor.ciudad }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detalles Financieros -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-cash-stack"></i> Detalles Financieros</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h6 class="text-muted">Monto Total</h6>
+                            <h2 class="text-primary">${{ orden.monto_total|floatformat:2 }}</h2>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        {% if orden.observaciones %}
+                        <div class="alert alert-secondary mb-0">
+                            <h6><i class="bi bi-chat-left-text"></i> Observaciones:</h6>
+                            <p class="mb-0">{{ orden.observaciones }}</p>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-light mb-0">
+                            <p class="mb-0 text-muted">Sin observaciones adicionales</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historial de Cambios -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Información de Timestamps</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th width="30%">Fecha de Creación:</th>
+                        <td>{{ orden.created_at|date:"d/m/Y H:i:s" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Última Actualización:</th>
+                        <td>{{ orden.updated_at|date:"d/m/Y H:i:s" }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
